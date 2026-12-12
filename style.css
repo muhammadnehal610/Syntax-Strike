@@ -1,0 +1,495 @@
+:root {
+  --bg-space: #0A0F1C;
+  --bg-card: #111827;
+  --bg-card-glass: rgba(17, 24, 39, 0.86);
+  --enemy-red: #FF3B5C;
+  --player-purple: #8875FF;
+  --player-purple-bright: #A78BFA;
+  --text-light: #F9FAFB;
+  --text-muted: #9CA3AF;
+  --accent-cyan: #22D3EE;
+  --accent-green: #34D399;
+  --border-subtle: rgba(136, 117, 255, 0.25);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-space);
+  color: var(--text-light);
+  font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  user-select: none;
+}
+
+#app {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: radial-gradient(circle at 50% 85%, rgba(136, 117, 255, 0.12), transparent 55%),
+              linear-gradient(180deg, #060913 0%, #0A0F1C 100%);
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* HUD */
+.hud {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  right: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+.hud-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-card {
+  background: var(--bg-card-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 14px;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(136, 117, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  min-width: 82px;
+}
+
+.hud-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.hud-value {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-light);
+  line-height: 1.25;
+}
+
+.hud-subvalue {
+  font-family: "JetBrains Mono", "Fira Code", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-light);
+}
+
+.accent-cyan {
+  color: var(--accent-cyan);
+  text-shadow: 0 0 10px rgba(34, 211, 238, 0.45);
+}
+
+.accent-purple {
+  color: var(--player-purple-bright);
+  text-shadow: 0 0 10px rgba(136, 117, 255, 0.55);
+}
+
+.hud-emp,
+.hud-shield {
+  min-width: 170px;
+}
+
+.emp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.progress-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.18s ease-out;
+}
+
+.emp-fill {
+  background: linear-gradient(90deg, var(--player-purple), var(--accent-cyan));
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.6);
+}
+
+.hud-emp.emp-ready {
+  border-color: var(--accent-cyan);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.45);
+  animation: empPulse 1s infinite alternate;
+}
+
+.shield-fill {
+  background: linear-gradient(90deg, var(--player-purple), #34D399);
+  box-shadow: 0 0 10px rgba(136, 117, 255, 0.6);
+}
+
+.shield-fill.low {
+  background: linear-gradient(90deg, #FF3B5C, #FB7185);
+  box-shadow: 0 0 12px rgba(255, 59, 92, 0.7);
+}
+
+@keyframes empPulse {
+  from {
+    box-shadow: 0 0 10px rgba(34, 211, 238, 0.35);
+  }
+  to {
+    box-shadow: 0 0 24px rgba(34, 211, 238, 0.85);
+  }
+}
+
+.icon-btn {
+  pointer-events: auto;
+  background: var(--bg-card-glass);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  width: 44px;
+  height: 48px;
+  color: var(--text-light);
+  font-size: 18px;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  backdrop-filter: blur(10px);
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.icon-btn:hover {
+  border-color: var(--player-purple);
+  box-shadow: 0 0 14px rgba(136, 117, 255, 0.4);
+  transform: translateY(-1px);
+}
+
+.icon-btn.muted {
+  border-color: rgba(255, 59, 92, 0.5);
+  opacity: 0.78;
+}
+
+/* Wave Banner */
+.wave-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  pointer-events: none;
+  z-index: 15;
+  animation: bannerIn 0.35s ease-out;
+}
+
+#waveBannerLabel {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  color: var(--text-light);
+  text-shadow: 0 0 24px rgba(34, 211, 238, 0.8), 0 0 48px rgba(136, 117, 255, 0.55);
+}
+
+.wave-banner-sub {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.25em;
+  color: var(--accent-cyan);
+}
+
+.wave-banner.boss #waveBannerLabel {
+  color: var(--enemy-red);
+  text-shadow: 0 0 26px rgba(255, 59, 92, 0.9);
+}
+
+.wave-banner.boss .wave-banner-sub {
+  color: #FDA4AF;
+}
+
+@keyframes bannerIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -14px) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+}
+
+/* Overlays */
+.overlay {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle at center, rgba(10, 15, 28, 0.62), rgba(6, 9, 19, 0.88));
+  backdrop-filter: blur(6px);
+  z-index: 20;
+  padding: 20px;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 540px;
+  background: var(--bg-card);
+  border: 1px solid rgba(136, 117, 255, 0.38);
+  border-radius: 18px;
+  padding: 36px 34px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 42px rgba(136, 117, 255, 0.16);
+}
+
+.game-over-card {
+  border-color: rgba(255, 59, 92, 0.48);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.7), 0 0 42px rgba(255, 59, 92, 0.18);
+}
+
+.badge {
+  display: inline-block;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(136, 117, 255, 0.14);
+  border: 1px solid rgba(136, 117, 255, 0.35);
+  color: var(--player-purple-bright);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  margin-bottom: 18px;
+}
+
+.badge-danger {
+  background: rgba(255, 59, 92, 0.14);
+  border-color: rgba(255, 59, 92, 0.4);
+  color: #FB7185;
+}
+
+.game-title {
+  font-family: "JetBrains Mono", "Segoe UI", sans-serif;
+  font-size: 42px;
+  font-weight: 900;
+  line-height: 1.08;
+  letter-spacing: 0.06em;
+  color: var(--text-light);
+  text-shadow: 0 0 22px rgba(136, 117, 255, 0.65), 0 0 40px rgba(34, 211, 238, 0.35);
+  margin-bottom: 14px;
+}
+
+.game-title span {
+  color: var(--accent-cyan);
+}
+
+.game-over-title {
+  font-family: "JetBrains Mono", sans-serif;
+  font-size: 34px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  color: var(--enemy-red);
+  text-shadow: 0 0 22px rgba(255, 59, 92, 0.65);
+  margin-bottom: 24px;
+}
+
+.subtitle {
+  color: var(--text-muted);
+  font-size: 14px;
+  line-height: 1.6;
+  margin-bottom: 26px;
+}
+
+.difficulty-section {
+  margin-bottom: 26px;
+  text-align: left;
+}
+
+.section-label {
+  display: block;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  color: var(--text-muted);
+  margin-bottom: 10px;
+  text-align: center;
+}
+
+.difficulty-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.diff-btn {
+  background: rgba(10, 15, 28, 0.7);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text-light);
+  cursor: pointer;
+  text-align: left;
+  transition: all 0.18s ease;
+}
+
+.diff-btn:hover {
+  border-color: rgba(136, 117, 255, 0.5);
+}
+
+.diff-btn.active {
+  background: rgba(136, 117, 255, 0.18);
+  border-color: var(--player-purple);
+  box-shadow: 0 0 18px rgba(136, 117, 255, 0.3);
+}
+
+.diff-name {
+  display: block;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  margin-bottom: 3px;
+}
+
+.diff-desc {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.primary-btn {
+  width: 100%;
+  padding: 15px 22px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, var(--player-purple), #6366F1);
+  color: var(--text-light);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 16px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  box-shadow: 0 8px 28px rgba(136, 117, 255, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, filter 0.15s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 34px rgba(136, 117, 255, 0.65);
+  filter: brightness(1.08);
+}
+
+.primary-btn:active {
+  transform: translateY(0);
+}
+
+.key-hint {
+  font-size: 12px;
+  opacity: 0.8;
+  margin-left: 6px;
+}
+
+.controls-legend {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.legend-item {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+kbd {
+  display: inline-block;
+  padding: 2px 6px;
+  margin-right: 4px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: var(--accent-cyan);
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Game Over Stats */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.stat-box {
+  background: rgba(10, 15, 28, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--text-muted);
+}
+
+.stat-value {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 26px;
+  font-weight: 800;
+  color: var(--text-light);
+}
+
+@media (max-width: 900px) {
+  .hud {
+    flex-wrap: wrap;
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+  .hud-card {
+    padding: 6px 10px;
+    min-width: 68px;
+  }
+  .hud-value {
+    font-size: 16px;
+  }
+  .hud-emp,
+  .hud-shield {
+    min-width: 130px;
+  }
+}

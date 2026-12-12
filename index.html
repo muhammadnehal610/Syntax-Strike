@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cyber-Typing Defense</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="app">
+    <canvas id="gameCanvas" aria-label="Cyber-Typing Defense Arena"></canvas>
+
+    <!-- Top HUD -->
+    <header id="hud" class="hud hidden" aria-live="polite">
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">SCORE</span>
+          <span id="hudScore" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">WAVE</span>
+          <span id="hudWave" class="hud-value accent-cyan">1</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">COMBO</span>
+          <span id="hudCombo" class="hud-value accent-purple">x1</span>
+        </div>
+      </div>
+
+      <div class="hud-group hud-center">
+        <div class="hud-card hud-emp">
+          <div class="emp-header">
+            <span class="hud-label">EMP CHARGE</span>
+            <span id="hudEmpText" class="hud-subvalue">0%</span>
+          </div>
+          <div class="progress-track">
+            <div id="hudEmpBar" class="progress-fill emp-fill" style="width: 0%"></div>
+          </div>
+        </div>
+        <div class="hud-card hud-shield">
+          <div class="emp-header">
+            <span class="hud-label">SHIELDS</span>
+            <span id="hudShieldText" class="hud-subvalue">100%</span>
+          </div>
+          <div class="progress-track">
+            <div id="hudShieldBar" class="progress-fill shield-fill" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="hud-group">
+        <div class="hud-card">
+          <span class="hud-label">WPM</span>
+          <span id="hudWpm" class="hud-value">0</span>
+        </div>
+        <div class="hud-card">
+          <span class="hud-label">ACCURACY</span>
+          <span id="hudAccuracy" class="hud-value">100%</span>
+        </div>
+        <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (Mute/Unmute)" aria-label="Toggle Audio">
+          <span id="muteIcon">🔊</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Wave Banner -->
+    <div id="waveBanner" class="wave-banner hidden">
+      <span id="waveBannerLabel">WAVE 1</span>
+      <span id="waveBannerSub" class="wave-banner-sub">INCOMING HOSTILES</span>
+    </div>
+
+    <!-- Start Screen -->
+    <section id="startScreen" class="overlay">
+      <div class="modal-card">
+        <div class="badge">ORBITAL DEFENSE TERMINAL // v2.4</div>
+        <h1 class="game-title">CYBER-TYPING<br /><span>DEFENSE</span></h1>
+        <p class="subtitle">
+          Intercept rogue payloads before they breach the orbital shield.
+          Type to lock targets, sustain combos, and unleash the EMP shockwave.
+        </p>
+
+        <div class="difficulty-section">
+          <span class="section-label">SELECT DIFFICULTY</span>
+          <div class="difficulty-selector" role="radiogroup" aria-label="Difficulty">
+            <button type="button" class="diff-btn active" data-difficulty="normal">
+              <span class="diff-name">NORMAL</span>
+              <span class="diff-desc">Standard drift &amp; wave scaling</span>
+            </button>
+            <button type="button" class="diff-btn" data-difficulty="hardcore">
+              <span class="diff-name">HARDCORE</span>
+              <span class="diff-desc">High velocity &amp; 1.5x score</span>
+            </button>
+          </div>
+        </div>
+
+        <button id="startBtn" class="primary-btn" type="button">
+          START MISSION <span class="key-hint">[ENTER]</span>
+        </button>
+
+        <div class="controls-legend">
+          <div class="legend-item"><kbd>A–Z</kbd> Lock &amp; Fire Laser</div>
+          <div class="legend-item"><kbd>ENTER</kbd> Trigger 100% EMP</div>
+          <div class="legend-item"><kbd>BOSS</kbd> Appears Every 3 Waves</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Game Over Screen -->
+    <section id="gameOverScreen" class="overlay hidden">
+      <div class="modal-card game-over-card">
+        <div class="badge badge-danger">SHIELD BREACHED // CONNECTION LOST</div>
+        <h2 class="game-over-title">MISSION FAILED</h2>
+
+        <div class="stats-grid">
+          <div class="stat-box">
+            <span class="stat-label">FINAL SCORE</span>
+            <span id="finalScore" class="stat-value accent-purple">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">WAVE REACHED</span>
+            <span id="finalWave" class="stat-value accent-cyan">1</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">PEAK WPM</span>
+            <span id="finalPeakWpm" class="stat-value">0</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-label">ACCURACY</span>
+            <span id="finalAccuracy" class="stat-value">100%</span>
+          </div>
+        </div>
+
+        <button id="playAgainBtn" class="primary-btn" type="button">
+          PLAY AGAIN <span class="key-hint">[ENTER]</span>
+        </button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="game.js"></script>
+</body>
+</html>
