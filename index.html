@@ -2,13 +2,25 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content" />
   <title>Cyber-Typing Defense</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
   <div id="app">
     <canvas id="gameCanvas" aria-label="Cyber-Typing Defense Arena"></canvas>
+    <input
+      id="mobileInput"
+      class="mobile-hidden-input"
+      type="text"
+      inputmode="text"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="none"
+      spellcheck="false"
+      enterkeyhint="send"
+      aria-label="Mobile typing input"
+    />
 
     <!-- Top HUD -->
     <header id="hud" class="hud hidden" aria-live="polite">
@@ -57,11 +69,20 @@
           <span class="hud-label">ACCURACY</span>
           <span id="hudAccuracy" class="hud-value">100%</span>
         </div>
+        <button id="keyboardBtn" class="icon-btn mobile-only-btn" type="button" title="Open Mobile Keyboard" aria-label="Open Keyboard">
+          <span>⌨️</span>
+        </button>
         <button id="muteBtn" class="icon-btn" type="button" title="Toggle Audio (Mute/Unmute)" aria-label="Toggle Audio">
           <span id="muteIcon">🔊</span>
         </button>
       </div>
     </header>
+
+    <!-- Floating Touch EMP Button (shown during gameplay, especially helpful on mobile) -->
+    <button id="empTouchBtn" class="emp-touch-btn hidden" type="button" aria-label="Trigger EMP Shockwave" disabled>
+      <span class="emp-touch-icon">⚡</span>
+      <span id="empTouchLabel">EMP 0%</span>
+    </button>
 
     <!-- Wave Banner -->
     <div id="waveBanner" class="wave-banner hidden">
@@ -99,8 +120,8 @@
 
         <div class="controls-legend">
           <div class="legend-item"><kbd>A–Z</kbd> Lock &amp; Fire Laser</div>
-          <div class="legend-item"><kbd>ENTER</kbd> Trigger 100% EMP</div>
-          <div class="legend-item"><kbd>BOSS</kbd> Appears Every 3 Waves</div>
+          <div class="legend-item"><kbd>ENTER</kbd> / <kbd>⚡</kbd> 100% EMP</div>
+          <div class="legend-item"><kbd>TAP</kbd> Open Mobile Keyboard</div>
         </div>
       </div>
     </section>
