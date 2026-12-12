@@ -128,8 +128,9 @@ export class PlayerShip {
 
   resize(width, height) {
     this.x = width / 2;
-    this.y = height - 62;
-    this.shieldY = height - 108;
+    const compact = height < 520;
+    this.y = height - (compact ? 42 : 62);
+    this.shieldY = height - (compact ? 74 : 108);
     this.arenaWidth = width;
   }
 
@@ -279,8 +280,8 @@ export class Enemy {
     return this.typedIndex >= this.word.length;
   }
 
-  nudge(amount) {
-    this.y = Math.max(88, this.y - amount);
+  nudge(amount, minY = 88) {
+    this.y = Math.max(minY, this.y - amount);
     this.hitFlash = 1;
   }
 
@@ -295,7 +296,7 @@ export class Enemy {
       this.x += this.vx * dt;
     }
 
-    const margin = Math.max(70, this.radius + 45);
+    const margin = Math.min(arenaWidth * 0.35, Math.max(54, this.radius + 24));
     if (this.x < margin) {
       this.x = margin;
       this.vx = Math.abs(this.vx);
@@ -307,7 +308,7 @@ export class Enemy {
     this.hitFlash = Math.max(0, this.hitFlash - dt * 6);
   }
 
-  draw(ctx) {
+  draw(ctx, arenaWidth = 800) {
     ctx.save();
     ctx.translate(this.x, this.y);
 
@@ -412,14 +413,14 @@ export class Enemy {
     ctx.restore();
 
     // Floating Word Pill above the ship
-    this._drawWordPill(ctx);
+    this._drawWordPill(ctx, arenaWidth);
   }
 
-  _drawWordPill(ctx) {
+  _drawWordPill(ctx, arenaWidth) {
     ctx.save();
-    ctx.font = this.isBoss
-      ? '700 16px "JetBrains Mono", "Fira Code", monospace'
-      : '700 14px "JetBrains Mono", "Fira Code", monospace';
+    const isNarrow = arenaWidth < 520;
+    const fontSize = this.isBoss ? (isNarrow ? 13 : 16) : (isNarrow ? 12 : 14);
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", "Fira Code", monospace`;
 
     const typedPart = this.word.slice(0, this.typedIndex);
     const remainingPart = this.word.slice(this.typedIndex);
@@ -430,11 +431,12 @@ export class Enemy {
     const remWidth = ctx.measureText(displayRemaining).width;
     const totalTextWidth = typedWidth + remWidth;
 
-    const padX = 12;
+    const padX = isNarrow ? 9 : 12;
     const pillW = totalTextWidth + padX * 2;
-    const pillH = this.isBoss ? 30 : 26;
-    const pillX = this.x - pillW / 2;
-    const pillY = this.y - this.radius - pillH - 12;
+    const pillH = this.isBoss ? (isNarrow ? 26 : 30) : (isNarrow ? 23 : 26);
+    const rawPillX = this.x - pillW / 2;
+    const pillX = Math.max(8, Math.min(arenaWidth - pillW - 8, rawPillX));
+    const pillY = this.y - this.radius - pillH - 10;
 
     // Pill Background
     ctx.fillStyle = this.isLocked ? "rgba(17, 24, 39, 0.96)" : "rgba(17, 24, 39, 0.86)";
