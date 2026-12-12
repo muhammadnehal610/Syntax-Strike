@@ -30,8 +30,13 @@ const DIFFICULTIES = {
 
 class CyberTypingDefense {
   constructor() {
+    this.appEl = document.getElementById("app");
     this.canvas = document.getElementById("gameCanvas");
     this.ctx = this.canvas.getContext("2d");
+    this.mobileInput = document.getElementById("mobileInput");
+    this.isTouchDevice =
+      window.matchMedia("(pointer: coarse)").matches || "ontouchstart" in window;
+    this._lastMobileValue = "";
 
     // UI Elements
     this.hud = document.getElementById("hud");
@@ -45,8 +50,11 @@ class CyberTypingDefense {
     this.hudShieldBar = document.getElementById("hudShieldBar");
     this.hudWpm = document.getElementById("hudWpm");
     this.hudAccuracy = document.getElementById("hudAccuracy");
+    this.keyboardBtn = document.getElementById("keyboardBtn");
     this.muteBtn = document.getElementById("muteBtn");
     this.muteIcon = document.getElementById("muteIcon");
+    this.empTouchBtn = document.getElementById("empTouchBtn");
+    this.empTouchLabel = document.getElementById("empTouchLabel");
 
     this.waveBanner = document.getElementById("waveBanner");
     this.waveBannerLabel = document.getElementById("waveBannerLabel");
@@ -115,7 +123,89 @@ class CyberTypingDefense {
 
   _bindEvents() {
     window.addEventListener("resize", () => this._resize());
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", () => this._resize());
+      window.visualViewport.addEventListener("scroll", () => this._resize());
+    }
     window.addEventListener("keydown", (e) => this._handleKeyDown(e));
+
+    // Tap canvas during gameplay to bring up mobile keyboard
+    this.canvas.addEventListener("pointerdown", () => {
+      if (this.state === "playing" && this.isTouchDevice) {
+        this._focusMobileInput();
+      }
+    });
+
+    if (this.keyboardBtn) {
+      this.keyboardBtn.addEventListener("click", () => {
+        if (this.state === "playing") {
+          this._focusMobileInput();
+        }
+      });
+    }
+
+    if (this.empTouchBtn) {
+      this.empTouchBtn.addEventListener("click", () => {
+        if (this.state === "playing" && this.empCharge >= 100) {
+          this.audio.init();
+          this._triggerEmp();
+        }
+        if (this.state === "playing" && this.isTouchDevice) {
+          this._focusMobileInput();
+        } else {
+          this.empTouchBtn.blur();
+        }
+      });
+    }
+
+    if (this.mobileInput) {
+      this.mobileInput.addEventListener("beforeinput", (e) => {
+        if (this.state !== "playing") return;
+        if (e.inputType === "insertLineBreak") {
+          e.preventDefault();
+          this.mobileInput.value = "";
+          this._lastMobileValue = "";
+          if (this.empCharge >= 100) {
+            this.audio.init();
+            this._triggerEmp();
+          }
+        }
+      });
+
+      this.mobileInput.addEventListener("input", (e) => {
+        if (this.state !== "playing") {
+          this.mobileInput.value = "";
+          this._lastMobileValue = "";
+          return;
+        }
+        this.audio.init();
+        const val = this.mobileInput.value;
+        if (!val) {
+          this._lastMobileValue = "";
+          return;
+        }
+
+        const prev = this._lastMobileValue || "";
+        const delta = val.startsWith(prev) ? val.slice(prev.length) : val;
+        this._lastMobileValue = val;
+
+        for (const ch of delta) {
+          if (/^[a-zA-Z ]$/.test(ch)) {
+            this._processTypedChar(ch.toLowerCase());
+          }
+        }
+
+        if (!e.isComposing) {
+          this.mobileInput.value = "";
+          this._lastMobileValue = "";
+        }
+      });
+
+      this.mobileInput.addEventListener("compositionend", () => {
+        this.mobileInput.value = "";
+        this._lastMobileValue = "";
+      });
+    }
 
     this.diffBtns.forEach((btn) => {
       btn.addEventListener("click", () => {
@@ -141,14 +231,39 @@ class CyberTypingDefense {
       const muted = this.audio.toggleMute();
       this.muteIcon.textContent = muted ? "🔇" : "🔊";
       this.muteBtn.classList.toggle("muted", muted);
-      this.muteBtn.blur();
+      if (this.state === "playing" && this.isTouchDevice) {
+        this._focusMobileInput();
+      } else {
+        this.muteBtn.blur();
+      }
     });
+  }
+
+  _focusMobileInput() {
+    if (!this.mobileInput) return;
+    this.mobileInput.value = "";
+    this._lastMobileValue = "";
+    try {
+      this.mobileInput.focus({ preventScroll: true });
+    } catch {
+      this.mobileInput.focus();
+    }
+  }
+
+  _getTopSafeY() {
+    return this.width <= 600 ? 128 : 88;
   }
 
   _resize() {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.width = window.innerWidth;
-    this.height = window.innerHeight;
+    const vp = window.visualViewport;
+    this.width = Math.floor(vp ? vp.width : window.innerWidth);
+    this.height = Math.floor(vp ? vp.height : window.innerHeight);
+
+    if (this.appEl) {
+      this.appEl.style.height = `${this.height}px`;
+    }
+
     this.canvas.width = Math.floor(this.width * dpr);
     this.canvas.height = Math.floor(this.height * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -165,6 +280,13 @@ class CyberTypingDefense {
     this.startScreen.classList.add("hidden");
     this.gameOverScreen.classList.add("hidden");
     this.hud.classList.remove("hidden");
+    if (this.empTouchBtn) {
+      this.empTouchBtn.classList.remove("hidden");
+    }
+
+    if (this.isTouchDevice) {
+      this._focusMobileInput();
+    }
 
     this._beginWave(1);
     this._updateHud();
@@ -226,32 +348,35 @@ class CyberTypingDefense {
     let speed;
     let vx = 0;
     const waveSpeedBoost = 1 + (this.wave - 1) * 0.08;
+    const heightSpeedScale = Math.max(0.62, Math.min(1.0, this.height / 760));
 
     if (type === "boss") {
       word = this._pickWord(BOSS_WORDS);
-      speed = 19 * waveSpeedBoost * cfg.speedScale;
+      speed = 19 * waveSpeedBoost * cfg.speedScale * heightSpeedScale;
     } else if (type === "heavy") {
       word = this._pickWord(HEAVY_WORDS);
-      speed = (30 + Math.random() * 10) * waveSpeedBoost * cfg.speedScale;
+      speed = (30 + Math.random() * 10) * waveSpeedBoost * cfg.speedScale * heightSpeedScale;
       vx = (Math.random() - 0.5) * 20;
     } else if (type === "mini") {
       word = this._pickWord(MINI_DRONE_WORDS);
-      speed = (52 + Math.random() * 16) * waveSpeedBoost * cfg.speedScale;
+      speed = (52 + Math.random() * 16) * waveSpeedBoost * cfg.speedScale * heightSpeedScale;
       vx = (Math.random() - 0.5) * 44;
     } else {
       word = this._pickWord(SCOUT_WORDS);
-      speed = (48 + Math.random() * 16) * waveSpeedBoost * cfg.speedScale;
+      speed = (48 + Math.random() * 16) * waveSpeedBoost * cfg.speedScale * heightSpeedScale;
       vx = (Math.random() - 0.5) * 32;
     }
 
-    const margin = Math.max(90, word.length * 7 + 30);
+    const margin = Math.min(this.width * 0.32, Math.max(54, word.length * 6 + 24));
+    const usableSpan = Math.max(20, this.width - margin * 2);
     const spawnX =
       originX !== null
         ? originX
         : type === "boss"
           ? this.width / 2
-          : margin + Math.random() * Math.max(40, this.width - margin * 2);
-    const spawnY = originY !== null ? originY : type === "boss" ? 118 : 88;
+          : margin + Math.random() * usableSpan;
+    const topSafeY = this._getTopSafeY();
+    const spawnY = originY !== null ? originY : type === "boss" ? topSafeY + 28 : topSafeY;
 
     const enemy = new Enemy({
       id: this.nextEnemyId++,
@@ -268,6 +393,19 @@ class CyberTypingDefense {
 
   _handleKeyDown(e) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+    if (e.target === this.mobileInput) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        this.mobileInput.value = "";
+        this._lastMobileValue = "";
+        if (this.state === "playing" && this.empCharge >= 100) {
+          this.audio.init();
+          this._triggerEmp();
+        }
+      }
+      return;
+    }
 
     if (this.state === "start" || this.state === "gameover") {
       if (e.key === "Enter") {
@@ -339,7 +477,7 @@ class CyberTypingDefense {
     const cfg = DIFFICULTIES[this.difficulty];
     target.typedIndex++;
     const nudgeDist = (target.isBoss ? 5 : 13) * cfg.nudgeScale;
-    target.nudge(nudgeDist);
+    target.nudge(nudgeDist, this._getTopSafeY());
 
     // Fire neon laser from player ship
     this.player.recoil = 6;
@@ -427,7 +565,7 @@ class CyberTypingDefense {
     // Stun/push back boss if present
     for (const boss of this.enemies) {
       if (boss.isBoss) {
-        boss.nudge(45);
+        boss.nudge(45, this._getTopSafeY());
       }
     }
 
@@ -466,6 +604,13 @@ class CyberTypingDefense {
     this.hudEmpBar.style.width = `${empPct}%`;
     this.hudEmpCard.classList.toggle("emp-ready", empPct >= 100);
 
+    if (this.empTouchBtn && this.empTouchLabel) {
+      const ready = empPct >= 100;
+      this.empTouchBtn.disabled = !ready;
+      this.empTouchBtn.classList.toggle("ready", ready);
+      this.empTouchLabel.textContent = ready ? "EMP READY" : `EMP ${empPct}%`;
+    }
+
     const shieldPct = Math.max(0, Math.round(this.shields));
     this.hudShieldText.textContent = `${shieldPct}%`;
     this.hudShieldBar.style.width = `${shieldPct}%`;
@@ -480,6 +625,14 @@ class CyberTypingDefense {
     this.lockedEnemy = null;
     this.hud.classList.add("hidden");
     this.waveBanner.classList.add("hidden");
+    if (this.empTouchBtn) {
+      this.empTouchBtn.classList.add("hidden");
+    }
+    if (this.mobileInput) {
+      this.mobileInput.blur();
+      this.mobileInput.value = "";
+      this._lastMobileValue = "";
+    }
 
     const finalWpm = Math.max(this.peakWpm, this._calculateWpm());
     this.finalScore.textContent = this.score.toLocaleString();
@@ -627,7 +780,7 @@ class CyberTypingDefense {
 
       for (const wave of this.shockwaves) wave.draw(this.ctx);
       for (const laser of this.lasers) laser.draw(this.ctx);
-      for (const enemy of this.enemies) enemy.draw(this.ctx);
+      for (const enemy of this.enemies) enemy.draw(this.ctx, this.width);
       for (const particle of this.particles) particle.draw(this.ctx);
       for (const popup of this.popups) popup.draw(this.ctx);
     }
